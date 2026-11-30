@@ -15,6 +15,13 @@ type ColumnCustomization struct {
 	ColumnWidths  map[string]int `json:"column_widths,omitempty"`
 }
 
+// PollJob configures a periodic serial TX message for unattended / weekend logging.
+type PollJob struct {
+	Command    string `json:"command"`
+	IntervalMs int    `json:"interval_ms"`
+	Enabled    bool   `json:"enabled"`
+}
+
 // Settings stores user configuration that persists across application restarts.
 type Settings struct {
 	Port           string                         `json:"port,omitempty"`
@@ -32,6 +39,8 @@ type Settings struct {
 	Theme          string                         `json:"theme,omitempty"`
 	DisplayFormat  string                         `json:"display_format,omitempty"`
 	ProfileColumns map[string]ColumnCustomization `json:"profile_columns,omitempty"`
+	PollJobs       []PollJob                      `json:"poll_jobs,omitempty"`
+	PollLogTX      *bool                          `json:"poll_log_tx,omitempty"`
 }
 
 // SettingsPath returns the absolute path to settings.json in the config directory.

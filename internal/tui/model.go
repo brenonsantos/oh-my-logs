@@ -47,6 +47,7 @@ const (
 	modeThemeModal
 	modeMarkerPrompt
 	modeClearConfirm
+	modePollModal
 )
 
 type filePickerPurpose int
@@ -229,6 +230,19 @@ type Model struct {
 	shellDeviceRow   string        // text the device shell currently shows after its prompt (from idle-prompt snapshots)
 	shellSyncHold    bool          // after Enter, ignore stale echo snapshots until the device redraws an empty prompt
 	shellTX          *shellTXQueue // ordered non-blocking TX queue for interactive shell mode
+
+	// Auto-Poll TX scheduler state (modePollModal)
+	pollJobs      []config.PollJob
+	pollCursor    int
+	pollRunning   bool
+	pollGen       int
+	pollSentCount int
+	pollJobSent   []int
+	pollLogTX     bool
+	pollEditStage pollModalEditStage
+	pollEditIdx   int
+	pollCmdInput  TextInput
+	pollIntInput  TextInput
 
 	// Bench marker annotation prompt
 	markerInput      TextInput
@@ -531,6 +545,7 @@ func New(
 	m.shellInput.History = txHist
 	m.shellPrompt = "$ "
 	m.shellTX = newShellTXQueue()
+	m.initPollFromSettings(savedSettings)
 	m.loadFilters()
 	m.loadColumnCustomization()
 

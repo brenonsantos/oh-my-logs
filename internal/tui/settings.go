@@ -585,6 +585,9 @@ func (m Model) saveSettings() {
 		s.LogDir = m.settings.LogDir
 		s.Theme = m.settings.Theme
 	}
+	s.PollJobs = append([]config.PollJob(nil), m.pollJobs...)
+	pollLogTX := m.pollLogTX
+	s.PollLogTX = &pollLogTX
 	_ = m.appConfig.SaveSettings(s)
 }
 
