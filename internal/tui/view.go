@@ -55,6 +55,8 @@ func (m Model) View() string {
 		sb.WriteString(m.viewGameModal())
 	} else if m.mode == modeClearConfirm {
 		sb.WriteString(m.viewClearConfirmModal())
+	} else if m.mode == modePollModal {
+		sb.WriteString(m.viewPollModal())
 	} else if len(m.visible) == 0 && m.splitMode == SplitNone {
 		sb.WriteString(m.viewEmptyState())
 		if m.mode == modeMarkerPrompt {

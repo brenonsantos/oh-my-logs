@@ -53,6 +53,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleMarkerPromptKey(msg)
 	case modeClearConfirm:
 		return m.handleClearConfirmKey(msg)
+	case modePollModal:
+		return m.handlePollModalKey(msg)
 	default:
 		return m.handleNormalKey(msg)
 	}
@@ -109,6 +111,15 @@ func (m Model) handleNormalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		// The device may still hold text typed in a previous session; show it.
 		if m.shellDeviceRow != "" {
 			m.shellInput.SetText(m.shellDeviceRow)
+		}
+		return m, nil
+
+	case keyMatches(msg, m.keys.AutoPoll):
+		m.mode = modePollModal
+		m.pollEditStage = pollEditNone
+		m.pollEditIdx = -1
+		if m.pollCursor >= len(m.pollJobs) && len(m.pollJobs) > 0 {
+			m.pollCursor = len(m.pollJobs) - 1
 		}
 		return m, nil
 

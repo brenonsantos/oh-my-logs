@@ -20,6 +20,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Install clipboard provider for headless Linux tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xclip xvfb
+
       - name: Vet
         run: go vet ./...
 
@@ -27,4 +30,4 @@ jobs:
         run: go build ./...
 
       - name: Test (with race detector)
-        run: go test -count=1 -race ./...
+        run: xvfb-run -a go test -count=1 -race ./...

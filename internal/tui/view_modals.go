@@ -600,6 +600,7 @@ func (m Model) viewHelpModal() string {
 		renderHeader("ACTIONS & CONTROLS", colWidth),
 		renderItem("I, ^I", "Shell passthrough (Tab/TX)", colWidth),
 		renderItem("i, :", "Send serial cmd (TX)", colWidth),
+		renderItem("T", "Auto-poll TX scheduler", colWidth),
 		renderItem("m", "Add bench marker note", colWidth),
 		renderItem("Space", "Pause / resume follow", colWidth),
 		renderItem("c", "Clear buffer", colWidth),

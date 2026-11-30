@@ -438,6 +438,14 @@ func (m Model) viewStatusBar() string {
 		parts = append(parts, theme.TitleConnErr.Render("⚡ SHELL ACTIVE"))
 	}
 
+	if m.pollRunning {
+		if m.connState == ConnConnected {
+			parts = append(parts, theme.TitleConnOn.Render(fmt.Sprintf("⏱ POLL (%d · %d sent)", m.enabledPollCount(), m.pollSentCount)))
+		} else {
+			parts = append(parts, theme.Warning.Render("⏱ POLL (waiting)"))
+		}
+	}
+
 	parts = append(parts, tsStr)
 	parts = append(parts, followStr)
 
@@ -548,6 +556,9 @@ func (m Model) renderKeyBarContent() string {
 
 	case modeSettings:
 		return "  " + theme.Muted.Render("Settings: [↑/↓: select · ←/→: adjust · Space: toggle · Enter/Esc: close]")
+
+	case modePollModal:
+		return "  " + theme.Muted.Render("Auto-Poll TX: [a: add · e: edit · Space: toggle · ←/→: interval · d: del · s/Enter: start/stop · Esc: close]")
 
 	case modeColumnModal:
 		return "  " + theme.Muted.Render("Columns: [↑/↓: select · Space: toggle · +/-: resize · r: reset · Enter/Esc: done]")

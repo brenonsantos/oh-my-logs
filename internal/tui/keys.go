@@ -58,6 +58,7 @@ type keyMap struct {
 	Game             key.Binding
 	SendTX           key.Binding
 	ShellPassthrough key.Binding
+	AutoPoll         key.Binding
 	Quit             key.Binding
 }
 
@@ -280,6 +281,10 @@ func defaultKeyMap() keyMap {
 		ShellPassthrough: key.NewBinding(
 			key.WithKeys("I", "ctrl+i"),
 			key.WithHelp("I", "shell passthrough"),
+		),
+		AutoPoll: key.NewBinding(
+			key.WithKeys("T"),
+			key.WithHelp("T", "auto-poll TX"),
 		),
 		Quit: key.NewBinding(
 			key.WithKeys("q", "ctrl+c"),
