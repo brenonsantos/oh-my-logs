@@ -320,6 +320,7 @@ type Model struct {
 	directToDiskPath    string
 	directToDiskPrefix  string
 	saveLogPrefix       string
+	saveLogHTML         bool
 	filePicker          filepicker.Model
 	fpPurpose           filePickerPurpose
 	fpSubMode           filePickerSubMode

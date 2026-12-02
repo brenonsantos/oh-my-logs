@@ -39,6 +39,14 @@ func main() {
 		os.Exit(runProfileCommand(appCfg, os.Args[2:]))
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "export" {
+		appCfg, err := config.Load()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "warning: config: %v\n", err)
+		}
+		os.Exit(runExportCommand(appCfg, os.Args[2:]))
+	}
+
 	var (
 		flagPort             = flag.String("port", "", "serial port (e.g. /dev/ttyACM0 or COM3)")
 		flagBaud             = flag.Int("baud", 115200, "baud rate")
