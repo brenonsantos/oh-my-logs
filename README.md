@@ -107,6 +107,9 @@ oml --port /dev/ttyACM0 --profile Zephyr
 # Replay an offline saved log file
 oml --file demo.log --profile Zephyr
 
+# Export any saved log as a self-contained offline interactive HTML Log Capsule
+oml export --html session.html --profile Zephyr demo.log
+
 # Manage profiles & companion decoders
 oml profile list                         # List available profiles with numeric IDs
 oml profile install ./my-device.yaml     # Install from file, folder, URL, or git repo
@@ -136,6 +139,8 @@ oml profile export 1 > copy.yaml         # Export profile YAML to customize
 | `S` | Toggle Synchronized Chronological Scrolling in split view |
 | `i` | Open single-line Serial TX send prompt (`Ctrl+E` cycles line ending) |
 | `I` / `Ctrl+I` | Enter **Interactive Shell Passthrough** mode (`<Tab>` completion, arrows, `^C`) |
+| `T` | Open **Auto-Poll TX Scheduler** modal (periodic serial commands for weekend runs) |
+| `s` | Save log to file (`.txt` or press `e` to export **HTML Log Capsule** `.html`) |
 | `Enter` / `v` | Inspect record details modal (JSON/YAML/hex dump) |
 | `o` | Column customization modal (hide/show/resize) |
 | `b` | Pin / bookmark focused record or selected batch |
@@ -161,6 +166,7 @@ Explore the dedicated documentation guides for in-depth tutorials and configurat
 | [**Dual-Pane Split Views**](docs/split-views.md) | Vertical and horizontal split layouts, pane focus switching, and synchronized chronological scrolling (`S`). |
 | [**Serial TX (Send)**](docs/serial-tx.md) | Interactive serial send prompt, line ending selection (`Ctrl+E`), command history, draft recovery, and Maple Orange echo. |
 | [**Bookmarks & Log Pinning**](docs/bookmarks.md) | Pinning milestones, batch bookmarking, chronological jumping (`[` / `]`), and Bookmarked-Only filtering. |
+| [**HTML Log Capsule Export**](docs/html-export.md) | Exporting self-contained, 100% offline interactive `.html` log viewers from the TUI (`s` → `e`) or CLI (`oml export --html`). |
 | [**AI & MCP Integration**](docs/mcp.md) | Model Context Protocol server (`oml mcp`), Gemini CLI / Claude Desktop setup, local IPC bridge, and active watchdog tools. |
 | [**Master Keybindings Reference**](docs/keybindings.md) | Complete categorized cheat sheet of all keyboard shortcuts, mouse gestures, input prompts, and easter eggs. |
 

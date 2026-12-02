@@ -80,6 +80,7 @@ Fast, keyboard-centric terminal log viewer for embedded systems.
 
 Usage:
   oml [flags]                      Launch interactive log viewer
+  oml export --html <out> <file>   Export a log file as a single-file interactive HTML Capsule
   oml mcp [options]                Start Model Context Protocol (MCP) server for AI assistants
   oml profile <command> [options]  Manage parser profiles & companion decoders
 
