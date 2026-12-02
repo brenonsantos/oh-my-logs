@@ -168,6 +168,66 @@ func TestDeltaIngestAndFormatting(t *testing.T) {
 	}
 }
 
+func TestDeltaLevel_FrozenAtIngestionAcrossRegimeShift(t *testing.T) {
+	m := newTestModel()
+	t0 := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+
+	// 1. Fast boot phase: 10 logs at 2ms cadence establish a ~2ms EMA baseline.
+	cur := t0
+	for i := 0; i < 10; i++ {
+		m.ingestRecord(record.Record{
+			Raw:       "boot",
+			Fields:    map[string]string{"message": "boot"},
+			Timestamp: cur,
+		})
+		cur = cur.Add(2 * time.Millisecond)
+	}
+
+	// 2. A 40ms stall during boot (20x the 2ms baseline) must freeze as LevelAlert.
+	cur = cur.Add(38 * time.Millisecond) // total +40ms from last boot log
+	m.ingestRecord(record.Record{
+		Raw:       "boot stall",
+		Fields:    map[string]string{"message": "boot stall"},
+		Timestamp: cur,
+	})
+	stallIdx := m.buffer.Len() - 1
+
+	// 3. Slow idle phase: 40 logs at 1s cadence pull the live EMA close to 1s.
+	for i := 0; i < 40; i++ {
+		cur = cur.Add(1 * time.Second)
+		m.ingestRecord(record.Record{
+			Raw:       "idle",
+			Fields:    map[string]string{"message": "idle"},
+			Timestamp: cur,
+		})
+	}
+
+	stallRec := m.buffer.All()[stallIdx]
+	if !stallRec.HasDeltaLevel || timing.Level(stallRec.DeltaLevel) != timing.LevelAlert {
+		t.Fatalf("expected boot stall frozen as LevelAlert, got has=%v level=%v", stallRec.HasDeltaLevel, stallRec.DeltaLevel)
+	}
+
+	// Live tracker would now classify 40ms as LevelBurst against the ~1s EMA,
+	// but resolveDeltaStyle on the unfiltered row must preserve the frozen LevelAlert style.
+	if live := m.deltaTracker.Classify(stallRec.Delta); live == timing.LevelAlert {
+		t.Fatalf("expected live EMA to have drifted away from LevelAlert, got %v", live)
+	}
+	gotStyle := m.resolveDeltaStyle(stallRec, stallRec.Delta)
+	wantStyle := theme.DeltaStyle(timing.LevelAlert)
+	if gotStyle.Render("+40ms") != wantStyle.Render("+40ms") {
+		t.Errorf("expected frozen alert style for past stall row, got %q vs %q", gotStyle.Render("+40ms"), wantStyle.Render("+40ms"))
+	}
+
+	// When a filter changes the displayed rowDelta (rowDelta != stallRec.Delta),
+	// resolveDeltaStyle falls back to dynamic classification of the new filtered gap.
+	filteredGap := 5 * time.Second
+	gotFiltered := m.resolveDeltaStyle(stallRec, filteredGap)
+	wantFiltered := theme.DeltaStyle(m.deltaTracker.Classify(filteredGap))
+	if gotFiltered.Render("+5.0s") != wantFiltered.Render("+5.0s") {
+		t.Errorf("expected dynamic classification for filtered gap")
+	}
+}
+
 func TestProfileTimingOverrides(t *testing.T) {
 	profYAML := `
 name: CAN Bus Protocol

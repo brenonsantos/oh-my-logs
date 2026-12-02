@@ -722,6 +722,10 @@ func (m *Model) ingestRecord(r record.Record) {
 	}
 	m.lastRecordTime = ts
 	if m.deltaTracker != nil && r.Delta > 0 {
+		// Classify against the EMA before updating it so sudden stalls are
+		// judged against the prior cadence and frozen on the record forever.
+		r.DeltaLevel = uint8(m.deltaTracker.Classify(r.Delta))
+		r.HasDeltaLevel = true
 		m.deltaTracker.Update(r.Delta)
 	}
 
