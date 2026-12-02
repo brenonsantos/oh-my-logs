@@ -228,11 +228,7 @@ func (m Model) viewTable() string {
 
 				cellStyle := theme.ResolveCellStyle(col, val)
 				if col.Field == "_delta" || col.Style == "delta" {
-					if m.deltaTracker != nil && rowDelta > 0 {
-						cellStyle = theme.DeltaStyle(m.deltaTracker.Classify(rowDelta))
-					} else {
-						cellStyle = theme.Muted
-					}
+					cellStyle = m.resolveDeltaStyle(r, rowDelta)
 				}
 				if r.Fields["level"] == "TX" && (col.Field == "message" || col.Style == "primary" || col.Field == "raw") {
 					cellStyle = cellStyle.Foreground(colorMaple)
@@ -413,4 +409,22 @@ func formatUnparsedRow(r record.Record, availW int, hasBg bool, rowBg lipgloss.T
 		return highlightSubstring(clean, searchVal, matchCase, wholeWord, cellStyle)
 	}
 	return cellStyle.Render(clean)
+}
+
+// resolveDeltaStyle returns the style for a Δt cell. For unfiltered rows whose
+// displayed delta matches the record's original ingestion delta, it uses the
+// frozen DeltaLevel snapshot so past records never shift colors as the live
+// EMA drifts. When filtering changes the adjacent row gap, it classifies the
+// recomputed gap dynamically.
+func (m Model) resolveDeltaStyle(r record.Record, rowDelta time.Duration) lipgloss.Style {
+	if rowDelta <= 0 {
+		return theme.Muted
+	}
+	if r.HasDeltaLevel && (r.Delta == 0 || rowDelta == r.Delta) {
+		return theme.DeltaStyle(timing.Level(r.DeltaLevel))
+	}
+	if m.deltaTracker != nil {
+		return theme.DeltaStyle(m.deltaTracker.Classify(rowDelta))
+	}
+	return theme.Muted
 }

@@ -330,11 +330,7 @@ func (m Model) renderPaneView(tab *Tab, tabIdx int, paneW int, paneH int, isFocu
 
 				cellStyle := theme.ResolveCellStyle(col, val)
 				if col.Field == "_delta" || col.Style == "delta" {
-					if m.deltaTracker != nil && rowDelta > 0 {
-						cellStyle = theme.DeltaStyle(m.deltaTracker.Classify(rowDelta))
-					} else {
-						cellStyle = theme.Muted
-					}
+					cellStyle = m.resolveDeltaStyle(r, rowDelta)
 				}
 				if r.Fields["level"] == "TX" && (col.Field == "message" || col.Style == "primary" || col.Field == "raw") {
 					cellStyle = cellStyle.Foreground(colorMaple)

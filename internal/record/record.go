@@ -6,13 +6,15 @@ import "time"
 // Fields contains named values extracted from a raw serial line.
 // Raw preserves the original unmodified line.
 type Record struct {
-	ID         uint64
-	Fields     map[string]string
-	Raw        string
-	Timestamp  time.Time
-	Delta      time.Duration
-	IsMarker   bool
-	MarkerNote string
+	ID            uint64
+	Fields        map[string]string
+	Raw           string
+	Timestamp     time.Time
+	Delta         time.Duration
+	DeltaLevel    uint8 // frozen timing.Level classified at ingestion time
+	HasDeltaLevel bool  // true once DeltaLevel has been classified
+	IsMarker      bool
+	MarkerNote    string
 }
 
 // NewRecord creates an empty Record with the given raw line.
