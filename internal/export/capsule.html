@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}}</title>
+<style>
+:root{--bg:#0f111a;--panel:#161925;--panel2:#1e2233;--border:#2b3048;--fg:#e2e8f0;--muted:#7c85a2;--accent:#f43f5e;--cyan:#38bdf8;--yellow:#facc15;--red:#f87171;--green:#4ade80;--purple:#c084fc;--row-hover:#1c2030;--row-sel:#262c42;--font:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+[data-theme="light"]{--bg:#f8fafc;--panel:#ffffff;--panel2:#f1f5f9;--border:#cbd5e1;--fg:#0f172a;--muted:#64748b;--accent:#e11d48;--cyan:#0284c7;--yellow:#b45309;--red:#dc2626;--green:#15803d;--purple:#7e22ce;--row-hover:#f1f5f9;--row-sel:#e2e8f0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:12.5px;line-height:1.45}
+body{display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.brand{background:var(--accent);color:#fff;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.4px}
+.meta{color:var(--muted);font-size:12px}
+.meta b{color:var(--fg);font-weight:600}
+.spacer{flex:1}
+.toolbar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap}
+input[type=text],select{background:var(--panel2);color:var(--fg);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-family:var(--font);font-size:12px;outline:none}
+input[type=text]:focus,select:focus{border-color:var(--cyan)}
+#q{min-width:240px;flex:1;max-width:440px}
+.pill{background:var(--panel2);color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-family:var(--font);font-size:11.5px;cursor:pointer;transition:.12s}
+.pill:hover{border-color:var(--fg);color:var(--fg)}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.pill.err.active{background:var(--red);border-color:var(--red)}
+.pill.wrn.active{background:var(--yellow);border-color:var(--yellow);color:#111}
+.pill.inf.active{background:var(--cyan);border-color:var(--cyan);color:#111}
+.pill.tx.active{background:var(--purple);border-color:var(--purple)}
+.btn{background:var(--panel2);color:var(--fg);border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-family:var(--font);font-size:11.5px;cursor:pointer}
+.btn:hover{border-color:var(--cyan)}
+.btn.on{border-color:var(--cyan);color:var(--cyan)}
+.main{display:flex;flex:1;min-height:0;overflow:hidden}
+.table-wrap{flex:1;overflow:auto;position:relative}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{position:sticky;top:0;z-index:2;background:var(--panel);color:var(--muted);text-align:left;padding:6px 10px 6px 8px;border-bottom:1px solid var(--border);font-weight:600;font-size:11.5px;user-select:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+th .resizer{position:absolute;top:4px;bottom:4px;right:0;width:7px;cursor:col-resize;user-select:none;display:flex;align-items:center;justify-content:center}
+th .resizer::after{content:"";width:1px;height:100%;background:var(--border);transition:.12s}
+th .resizer:hover::after,th .resizer.dragging::after{width:2px;background:var(--cyan)}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
+tbody tr{border-bottom:1px solid rgba(127,127,127,.08);cursor:pointer}
+tbody tr:hover{background:var(--row-hover)}
+tbody tr.sel{background:var(--row-sel)}
+tbody tr.match-cur{outline:1px solid var(--yellow);background:rgba(250,204,21,.12)}
+tbody tr.mk{background:rgba(250,204,21,.08)}
+.mcount{color:var(--muted);font-size:11.5px;min-width:46px;text-align:center}
+td{padding:3px 8px;vertical-align:top;white-space:pre-wrap;word-break:break-word}
+td.c-pin,td.c-time,td.c-up,td.c-dt,td.c-lvl,td.c-mod{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.nowrap td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-pin{width:28px;text-align:center;color:var(--yellow)}
+.c-time{width:102px;color:var(--muted)}
+.c-up{width:142px;color:var(--muted)}
+.c-dt{width:80px;text-align:right;color:var(--muted)}
+.c-lvl{width:58px;font-weight:700}
+.c-mod{width:150px;color:var(--purple)}
+.l-err,.l-e{color:var(--red)}.l-wrn,.l-w{color:var(--yellow)}.l-inf,.l-i{color:var(--cyan)}.l-dbg,.l-d{color:var(--muted)}.l-tx{color:var(--purple)}.l-mark{color:var(--yellow)}
+.dl-1{color:var(--cyan)}.dl-2{color:var(--yellow)}.dl-3{color:var(--red);font-weight:700}
+.dec{color:var(--green);display:block;margin-top:2px;font-size:11.5px}
+mark{background:rgba(250,204,21,.35);color:inherit;border-radius:2px;padding:0 1px}
+aside{width:420px;max-width:45vw;background:var(--panel);border-left:1px solid var(--border);display:none;flex-direction:column;overflow:hidden}
+aside.open{display:flex}
+.ins-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--border)}
+.ins-body{padding:12px;overflow:auto;flex:1}
+.kv{display:grid;grid-template-columns:86px 1fr;gap:4px 10px;margin-bottom:12px}
+.kv .k{color:var(--muted)}
+pre{background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:9px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0 12px}
+footer{display:flex;align-items:center;justify-content:space-between;padding:5px 14px;background:var(--panel);border-top:1px solid var(--border);color:var(--muted);font-size:11.5px}
+.empty{padding:32px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">OH MY LOGS</span>
+  <span class="meta" id="meta"></span>
+  <span class="spacer"></span>
+  <button class="btn" id="themeBtn" title="Toggle light/dark theme">Light</button>
+</header>
+<div class="toolbar">
+  <input id="q" type="text" placeholder="Search logs... (/ focus · Enter next · Shift+Enter prev)">
+  <span class="mcount" id="mcount"></span>
+  <button class="btn" id="prevM" title="Previous match (Shift+Enter / N)">▲</button>
+  <button class="btn" id="nextM" title="Next match (Enter / n)">▼</button>
+  <button class="btn" id="filtBtn" title="Hide non-matching rows">Filter</button>
+  <button class="btn" id="reBtn" title="Toggle regular expression search">.*</button>
+  <button class="btn" id="csBtn" title="Toggle case-sensitive search">Aa</button>
+  <button class="btn on" id="wrapBtn" title="Toggle line wrapping">Wrap</button>
+  <button class="btn" id="rawBtn" title="Toggle Parsed / Raw view">Raw</button>
+  <select id="modSel"><option value="">All modules</option></select>
+  <div id="pills" style="display:flex;gap:5px;flex-wrap:wrap"></div>
+</div>
+<div class="main">
+  <div class="table-wrap" id="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="c-pin">★</th>
+          <th class="c-time">Time</th>
+          <th class="c-up">Uptime</th>
+          <th class="c-dt">Δt</th>
+          <th class="c-lvl">Level</th>
+          <th class="c-mod">Module</th>
+          <th>Message</th>
+        </tr>
+      </thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div id="more" style="text-align:center;padding:10px;display:none">
+      <button class="btn" id="moreBtn">Load more rows</button>
+    </div>
+  </div>
+  <aside id="ins">
+    <div class="ins-head">
+      <strong id="insTitle">Row Inspector</strong>
+      <div style="display:flex;gap:6px">
+        <button class="btn" id="copyBtn">Copy Raw</button>
+        <button class="btn" id="closeIns">Esc</button>
+      </div>
+    </div>
+    <div class="ins-body" id="insBody"></div>
+  </aside>
+</div>
+<footer>
+  <span id="stat"></span>
+  <span>Offline Log Capsule · ↑/↓ navigate · / search · n/N next/prev match · Esc close</span>
+</footer>
+<script>
+const META = {{.MetaJSON}};
+const ROWS = {{.RowsJSON}};
+const PAGE = 600;
+let levelFilter = 'all', modFilter = '', pinnedOnly = false, useRe = false, caseSens = false, filterBySearch = false, rawMode = false;
+let filtered = ROWS, shown = 0, selIdx = -1, matches = [], matchPos = -1;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const parts = [`Profile: <b>${esc(META.profile)}</b>`];
+if (META.port) parts.push(`Port: <b>${esc(META.port)}</b>${META.baud?` (${META.baud})`:''}`);
+parts.push(`Exported: <b>${esc(META.exported_at)}</b>`);
+parts.push(`Records: <b>${META.total.toLocaleString()}</b>`);
+$('meta').innerHTML = parts.join(' &nbsp;·&nbsp; ');
+
+const lvlCounts = {all: ROWS.length, err:0, wrn:0, inf:0, dbg:0, tx:0};
+const modCounts = new Map();
+let pinCount = 0;
+for (const r of ROWS) {
+  if (r.bm) pinCount++;
+  const l = r.l === 'e' ? 'err' : r.l === 'w' ? 'wrn' : r.l === 'i' ? 'inf' : r.l === 'd' ? 'dbg' : r.l;
+  if (l in lvlCounts) lvlCounts[l]++;
+  if (r.m) modCounts.set(r.m, (modCounts.get(r.m)||0)+1);
+}
+const pillDefs = [['all','ALL'],['err','ERR'],['wrn','WRN'],['inf','INF'],['dbg','DBG'],['tx','TX']];
+for (const [k,label] of pillDefs) {
+  if (k !== 'all' && !lvlCounts[k]) continue;
+  const b = document.createElement('button');
+  b.className = `pill ${k}${k==='all'?' active':''}`;
+  b.dataset.lvl = k;
+  b.textContent = `${label} (${lvlCounts[k]})`;
+  b.onclick = () => { levelFilter = k; document.querySelectorAll('#pills .pill[data-lvl]').forEach(x=>x.classList.toggle('active',x.dataset.lvl===k)); apply(); };
+  $('pills').appendChild(b);
+}
+if (pinCount > 0) {
+  const b = document.createElement('button');
+  b.className = 'pill';
+  b.textContent = `★ Pinned (${pinCount})`;
+  b.onclick = () => { pinnedOnly = !pinnedOnly; b.classList.toggle('active', pinnedOnly); apply(); };
+  $('pills').appendChild(b);
+}
+[...modCounts.entries()].sort((a,b)=>b[1]-a[1]).forEach(([m,c]) => {
+  const o = document.createElement('option');
+  o.value = m; o.textContent = `${m} (${c})`;
+  $('modSel').appendChild(o);
+});
+
+function buildMatcher() {
+  const q = $('q').value;
+  if (!q) return null;
+  if (useRe) {
+    try { return new RegExp(q, caseSens ? 'g' : 'gi'); } catch { return null; }
+  }
+  const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(safe, caseSens ? 'g' : 'gi');
+}
+
+function normLvl(l) {
+  return l==='e'?'err':l==='w'?'wrn':l==='i'?'inf':l==='d'?'dbg':l;
+}
+
+function hl(text, rx) {
+  if (!rx || !text) return esc(text);
+  rx.lastIndex = 0;
+  let out = '', last = 0, m;
+  while ((m = rx.exec(text)) !== null) {
+    if (m[0].length === 0) { rx.lastIndex++; continue; }
+    out += esc(text.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>';
+    last = m.index + m[0].length;
+  }
+  return out + esc(text.slice(last));
+}
+
+function rowMatches(r, rx, q, qLow) {
+  if (!q) return false;
+  const hay = rawMode ? (r.raw || '') : `${r.m||''} ${r.msg||''} ${r.dec||''} ${r.raw||''}`;
+  if (rx) { rx.lastIndex = 0; return rx.test(hay); }
+  return caseSens ? hay.includes(q) : hay.toLowerCase().includes(qLow);
+}
+
+function apply() {
+  const rx = buildMatcher();
+  const q = $('q').value;
+  const qLow = q.toLowerCase();
+  filtered = ROWS.filter(r => {
+    if (pinnedOnly && !r.bm) return false;
+    if (levelFilter !== 'all' && normLvl(r.l) !== levelFilter) return false;
+    if (modFilter && r.m !== modFilter) return false;
+    if (q && filterBySearch) return rowMatches(r, rx, q, qLow);
+    return true;
+  });
+  matches = [];
+  if (q) {
+    for (let i = 0; i < filtered.length; i++) {
+      if (rowMatches(filtered[i], rx, q, qLow)) matches.push(i);
+    }
+  }
+  matchPos = matches.length > 0 ? 0 : -1;
+  updateMatchCount();
+  $('tb').innerHTML = '';
+  shown = 0;
+  selIdx = -1;
+  renderMore(rx);
+  if (matchPos >= 0) jumpToMatch(0, false);
+}
+
+function updateMatchCount() {
+  const q = $('q').value;
+  if (!q) { $('mcount').textContent = ''; return; }
+  if (matches.length === 0) { $('mcount').textContent = '0 / 0'; return; }
+  $('mcount').textContent = `${matchPos + 1} / ${matches.length}`;
+}
+
+function ensureRendered(idx) {
+  while (shown <= idx && shown < filtered.length) renderMore();
+}
+
+function jumpToMatch(pos, openIns) {
+  if (matches.length === 0) return;
+  matchPos = ((pos % matches.length) + matches.length) % matches.length;
+  updateMatchCount();
+  const rowIdx = matches[matchPos];
+  ensureRendered(rowIdx);
+  document.querySelectorAll('#tb tr.match-cur').forEach(x => x.classList.remove('match-cur'));
+  const tr = $('tb').querySelector(`tr[data-i="${rowIdx}"]`);
+  if (tr) {
+    tr.classList.add('match-cur');
+    tr.scrollIntoView({ block: 'center' });
+    selectRow(rowIdx, tr, openIns);
+  }
+}
+
+function selectRow(i, tr, openIns) {
+  if (i < 0 || i >= filtered.length) return;
+  ensureRendered(i);
+  tr = tr || $('tb').querySelector(`tr[data-i="${i}"]`);
+  document.querySelectorAll('#tb tr.sel').forEach(x => x.classList.remove('sel'));
+  if (tr) {
+    tr.classList.add('sel');
+    tr.scrollIntoView({ block: 'nearest' });
+  }
+  selIdx = i;
+  if (openIns || $('ins').classList.contains('open')) inspect(i, tr);
+}
+
+function renderMore(rx) {
+  rx = rx !== undefined ? rx : buildMatcher();
+  if (filtered.length === 0) {
+    $('tb').innerHTML = '<tr><td colspan="7" class="empty">No matching log records.</td></tr>';
+    $('more').style.display = 'none';
+    $('stat').textContent = `0 / ${ROWS.length} records`;
+    return;
+  }
+  const end = Math.min(filtered.length, shown + PAGE);
+  const frag = document.createDocumentFragment();
+  for (let i = shown; i < end; i++) {
+    const r = filtered[i];
+    const tr = document.createElement('tr');
+    if (r.mk) tr.className = 'mk';
+    tr.dataset.i = i;
+    if (rawMode) {
+      tr.innerHTML = `<td class="c-pin">${r.bm?'★':''}</td>`+
+        `<td class="c-time">${esc(r.t||'')}</td>`+
+        `<td class="c-up"></td><td class="c-dt"></td><td class="c-lvl"></td><td class="c-mod"></td>`+
+        `<td>${hl(r.raw, rx)}</td>`;
+    } else {
+      const dlCls = r.dl ? ` dl-${r.dl}` : '';
+      const decHtml = r.dec ? `<span class="dec">↳ ${hl(r.dec, rx)}</span>` : '';
+      tr.innerHTML = `<td class="c-pin">${r.bm?'★':''}</td>`+
+        `<td class="c-time">${esc(r.t||'')}</td>`+
+        `<td class="c-up">${esc(r.u||'')}</td>`+
+        `<td class="c-dt${dlCls}">${esc(r.d||'')}</td>`+
+        `<td class="c-lvl l-${esc(r.l||'')}">${esc(r.l||'')}</td>`+
+        `<td class="c-mod" title="${esc(r.m||'')}">${hl(r.m||'', rx)}</td>`+
+        `<td>${hl(r.msg, rx)}${decHtml}</td>`;
+    }
+    tr.onclick = () => selectRow(i, tr, true);
+    frag.appendChild(tr);
+  }
+  $('tb').appendChild(frag);
+  syncColumnVisibility();
+  shown = end;
+  $('more').style.display = shown < filtered.length ? 'block' : 'none';
+  $('moreBtn').textContent = `Load more (${shown.toLocaleString()} / ${filtered.length.toLocaleString()})`;
+  $('stat').textContent = `Showing ${shown.toLocaleString()} of ${filtered.length.toLocaleString()} rows (${ROWS.length.toLocaleString()} total)`;
+}
+
+function syncColumnVisibility() {
+  const ths = document.querySelectorAll('thead th');
+  const keys = ['bm', 't', 'u', 'd', 'l', 'm'];
+  keys.forEach((k, idx) => {
+    const th = ths[idx];
+    if (!th) return;
+    const hide = rawMode ? (idx >= 2) : !ROWS.some(r => Boolean(r[k]));
+    th.style.display = hide ? 'none' : '';
+    document.querySelectorAll(`#tb tr td:nth-child(${idx + 1})`).forEach(td => td.style.display = hide ? 'none' : '');
+  });
+  if (ths[6]) ths[6].textContent = rawMode ? 'Raw' : 'Message';
+}
+
+function tryPrettyJSON(text) {
+  const s = text.indexOf('{'), e = text.lastIndexOf('}');
+  if (s < 0 || e <= s) return null;
+  try { return JSON.stringify(JSON.parse(text.slice(s, e+1)), null, 2); } catch { return null; }
+}
+
+function inspect(i, tr) {
+  const r = filtered[i];
+  if (!r) return;
+  document.querySelectorAll('#tb tr.sel').forEach(x=>x.classList.remove('sel'));
+  if (tr) tr.classList.add('sel');
+  selIdx = i;
+  $('ins').classList.add('open');
+  $('insTitle').textContent = `Row #${r.id || (i+1)}`;
+  let html = '<div class="kv">' +
+    `<span class="k">Time</span><span>${esc(r.t||'—')}</span>` +
+    `<span class="k">Uptime</span><span>${esc(r.u||'—')}</span>` +
+    `<span class="k">Δt</span><span>${esc(r.d||'—')}</span>` +
+    `<span class="k">Level</span><span class="l-${esc(r.l||'')}">${esc(r.l||'—')}</span>` +
+    `<span class="k">Module</span><span>${esc(r.m||'—')}</span>` +
+    '</div>';
+  html += `<div class="k">Message</div><pre>${esc(r.msg)}</pre>`;
+  if (r.dec) html += `<div class="k">Decoded</div><pre>${esc(r.dec)}</pre>`;
+  const pj = tryPrettyJSON(r.msg);
+  if (pj) html += `<div class="k">JSON Payload</div><pre>${esc(pj)}</pre>`;
+  html += `<div class="k">Raw</div><pre>${esc(r.raw)}</pre>`;
+  $('insBody').innerHTML = html;
+  $('copyBtn').textContent = 'Copy Raw';
+  $('copyBtn').onclick = () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(r.raw);
+    $('copyBtn').textContent = '✓ Copied';
+    setTimeout(() => { $('copyBtn').textContent = 'Copy Raw'; }, 1200);
+  };
+}
+
+$('q').addEventListener('input', apply);
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    jumpToMatch(e.shiftKey ? matchPos - 1 : matchPos + 1, false);
+  }
+});
+$('prevM').onclick = () => jumpToMatch(matchPos - 1, false);
+$('nextM').onclick = () => jumpToMatch(matchPos + 1, false);
+$('filtBtn').onclick = () => { filterBySearch = !filterBySearch; $('filtBtn').classList.toggle('on', filterBySearch); apply(); };
+$('modSel').addEventListener('change', e => { modFilter = e.target.value; apply(); });
+$('reBtn').onclick = () => { useRe = !useRe; $('reBtn').classList.toggle('on', useRe); apply(); };
+$('csBtn').onclick = () => { caseSens = !caseSens; $('csBtn').classList.toggle('on', caseSens); apply(); };
+$('wrapBtn').onclick = () => {
+  const tbl = document.querySelector('table');
+  const wrapped = !tbl.classList.toggle('nowrap');
+  $('wrapBtn').classList.toggle('on', wrapped);
+};
+$('rawBtn').onclick = () => {
+  rawMode = !rawMode;
+  $('rawBtn').classList.toggle('on', rawMode);
+  apply();
+  if (!rawMode) autoFitAllColumns();
+};
+$('moreBtn').onclick = () => renderMore();
+$('closeIns').onclick = () => $('ins').classList.remove('open');
+$('themeBtn').onclick = () => {
+  const cur = document.documentElement.dataset.theme;
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  $('themeBtn').textContent = next === 'dark' ? 'Light' : 'Dark';
+};
+function fitColumn(th, colIdx, maxCap) {
+  const prevW = th.style.width;
+  th.style.width = '1px';
+  let maxW = th.scrollWidth;
+  document.querySelectorAll(`#tb tr td:nth-child(${colIdx + 1})`).forEach(td => {
+    if (td.scrollWidth > maxW) maxW = td.scrollWidth;
+  });
+  const target = Math.min(maxCap || 480, Math.max(28, maxW + 14));
+  th.style.width = target + 'px';
+  return prevW;
+}
+
+function autoFitAllColumns() {
+  const ths = document.querySelectorAll('thead th');
+  const keys = ['bm', 't', 'u', 'd', 'l', 'm'];
+  const caps = [32, 120, 180, 96, 72, 220];
+  keys.forEach((k, idx) => {
+    const th = ths[idx];
+    if (!th) return;
+    const hasData = ROWS.some(r => Boolean(r[k]));
+    if (!hasData) {
+      th.style.display = 'none';
+      document.querySelectorAll(`#tb tr td:nth-child(${idx + 1})`).forEach(td => td.style.display = 'none');
+      return;
+    }
+    fitColumn(th, idx, caps[idx]);
+  });
+}
+
+// Excel-style column drag-to-resize + double-click auto-fit
+document.querySelectorAll('thead th').forEach((th, colIdx, all) => {
+  if (colIdx === all.length - 1) return; // Message column stays flexible
+  const handle = document.createElement('div');
+  handle.className = 'resizer';
+  handle.title = 'Drag to resize · Double-click to auto-fit';
+  th.appendChild(handle);
+  handle.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = th.getBoundingClientRect().width;
+    handle.classList.add('dragging');
+    document.body.classList.add('resizing');
+    const onMove = ev => {
+      const nextW = Math.max(28, Math.round(startW + (ev.clientX - startX)));
+      th.style.width = nextW + 'px';
+    };
+    const onUp = () => {
+      handle.classList.remove('dragging');
+      document.body.classList.remove('resizing');
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  });
+  handle.addEventListener('dblclick', () => fitColumn(th, colIdx, 480));
+});
+document.addEventListener('keydown', e => {
+  const inInput = document.activeElement === $('q') || document.activeElement === $('modSel');
+  if (e.key === '/' && !inInput) { e.preventDefault(); $('q').focus(); $('q').select(); return; }
+  if (e.key === 'Escape') { $('ins').classList.remove('open'); if (inInput) document.activeElement.blur(); return; }
+  if (inInput) return;
+  if (e.key === 'ArrowDown' || e.key === 'j') {
+    e.preventDefault();
+    selectRow(selIdx < 0 ? 0 : Math.min(filtered.length - 1, selIdx + 1), null, false);
+  } else if (e.key === 'ArrowUp' || e.key === 'k') {
+    e.preventDefault();
+    selectRow(selIdx <= 0 ? 0 : selIdx - 1, null, false);
+  } else if (e.key === 'Enter' && selIdx >= 0) {
+    e.preventDefault();
+    inspect(selIdx, $('tb').querySelector(`tr[data-i="${selIdx}"]`));
+  } else if (e.key === 'n') {
+    e.preventDefault();
+    jumpToMatch(matchPos + 1, false);
+  } else if (e.key === 'N') {
+    e.preventDefault();
+    jumpToMatch(matchPos - 1, false);
+  }
+});
+apply();
+autoFitAllColumns();
+</script>
+</body>
+</html>

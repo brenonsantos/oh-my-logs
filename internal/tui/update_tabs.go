@@ -6,7 +6,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
+	"github.com/brenoniehues/oh-my-logs/internal/export"
 	"github.com/brenoniehues/oh-my-logs/internal/record"
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -292,10 +294,34 @@ func (m *Model) recalcLayout() {
 	}
 }
 
-// cmdSaveLogToPath saves all raw lines in the buffer to the specified file path.
-// Every saved line is prefixed with the timestamp: "[2006-01-02T15:04:05.000] <raw>".
+// cmdSaveLogToPath saves all records in the buffer to the specified file path.
+// If path ends in .html/.htm, it writes a self-contained interactive HTML Log Capsule;
+// otherwise it writes timestamp-prefixed plain text lines.
 func (m *Model) cmdSaveLogToPath(path string) tea.Cmd {
 	const saveTimestampFmt = "2006-01-02T15:04:05.000"
+	lowerPath := strings.ToLower(path)
+	isHTML := strings.HasSuffix(lowerPath, ".html") || strings.HasSuffix(lowerPath, ".htm")
+
+	var htmlOpts export.HTMLOptions
+	if isHTML {
+		profName := "Raw"
+		if m.profile != nil && m.profile.Name != "" {
+			profName = m.profile.Name
+		}
+		bmCopy := make(map[uint64]bool, len(m.bookmarks))
+		for id := range m.bookmarks {
+			bmCopy[id] = true
+		}
+		htmlOpts = export.HTMLOptions{
+			Title:       fmt.Sprintf("oh-my-logs — %s", filepath.Base(path)),
+			ProfileName: profName,
+			Port:        m.serialCfg.Port,
+			Baud:        m.serialCfg.Baud,
+			ExportedAt:  time.Now(),
+			Bookmarks:   bmCopy,
+		}
+	}
+
 	return func() tea.Msg {
 		all := m.buffer.All()
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -306,6 +332,14 @@ func (m *Model) cmdSaveLogToPath(path string) tea.Cmd {
 			return LogSavedMsg{Path: path, Err: fmt.Errorf("save log: %w", err)}
 		}
 		defer f.Close()
+
+		if isHTML {
+			if err := export.WriteHTMLCapsule(f, all, htmlOpts); err != nil {
+				return LogSavedMsg{Path: path, Err: fmt.Errorf("export html: %w", err)}
+			}
+			return LogSavedMsg{Path: path, Count: len(all)}
+		}
+
 		for _, r := range all {
 			line := r.Raw
 			if !r.Timestamp.IsZero() {

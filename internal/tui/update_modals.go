@@ -615,6 +615,10 @@ func (m Model) handleFilePickerKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.fpPrefixInput.SetText(m.currentFilePickerPrefix())
 			return m, nil
 
+		case (msg.String() == "e" || msg.String() == "E") && m.fpPurpose == fpPurposeSaveLog:
+			m.saveLogHTML = !m.saveLogHTML
+			return m, nil
+
 		case msg.String() == " " || msg.String() == "s" || msg.String() == "S":
 			// Select current directory as target log folder
 			return m.handleFilePickerSelected(m.filePicker.CurrentDirectory)
@@ -650,6 +654,9 @@ func (m Model) handleFilePickerSelected(path string) (Model, tea.Cmd) {
 	var targetPath string
 	if err == nil && fi.IsDir() {
 		targetPath = GenerateTimestampLogPathWithPrefix(path, prefix)
+		if m.fpPurpose == fpPurposeSaveLog && m.saveLogHTML {
+			targetPath = strings.TrimSuffix(targetPath, ".txt") + ".html"
+		}
 	} else {
 		targetPath = path
 	}

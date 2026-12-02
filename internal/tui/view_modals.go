@@ -719,7 +719,11 @@ func (m Model) viewFilePickerModal() string {
 		sb.WriteString("  " + theme.Secondary.Bold(true).Render("Filename Prefix:") + "\n")
 		input := m.fpPrefixInput.RenderWindow(modalWidth-8, theme.ModalSelected)
 		sb.WriteString("  " + input + "\n\n")
-		sampleFile := fmt.Sprintf("%s-YYYY-MM-DD_HH-MM-SS.txt", strings.TrimSpace(m.fpPrefixInput.Value))
+		ext := ".txt"
+		if m.fpPurpose == fpPurposeSaveLog && m.saveLogHTML {
+			ext = ".html"
+		}
+		sampleFile := fmt.Sprintf("%s-YYYY-MM-DD_HH-MM-SS%s", strings.TrimSpace(m.fpPrefixInput.Value), ext)
 		sb.WriteString("  " + theme.Muted.Render("Preview: ") + theme.Accent.Render(sampleFile) + "\n\n")
 
 		sb.WriteString(m.filePicker.View())
@@ -728,10 +732,17 @@ func (m Model) viewFilePickerModal() string {
 		sb.WriteString(theme.ModalFooter.Render("Enter save prefix · Esc cancel"))
 
 	default:
-		sampleFile := fmt.Sprintf("%s-YYYY-MM-DD_HH-MM-SS.txt", prefix)
+		ext := ".txt"
+		fmtLabel := "Text (.txt)"
+		if m.fpPurpose == fpPurposeSaveLog && m.saveLogHTML {
+			ext = ".html"
+			fmtLabel = "HTML Capsule (.html)"
+		}
+		sampleFile := fmt.Sprintf("%s-YYYY-MM-DD_HH-MM-SS%s", prefix, ext)
 		if m.fpPurpose == fpPurposeSaveLog {
 			sb.WriteString("  " + theme.Muted.Render("Save to:   ") + theme.Accent.Bold(true).Render(currDir) + "\n")
-			sb.WriteString("  " + theme.Muted.Render("Filename:  ") + theme.Accent.Render(sampleFile) + theme.Muted.Render(" (press p to change prefix)") + "\n\n")
+			sb.WriteString("  " + theme.Muted.Render("Filename:  ") + theme.Accent.Render(sampleFile) + theme.Muted.Render(" (press p for prefix)") + "\n")
+			sb.WriteString("  " + theme.Muted.Render("Format:    ") + theme.Accent.Bold(true).Render(fmtLabel) + theme.Muted.Render(" (press e to toggle .txt/.html)") + "\n\n")
 		} else {
 			sb.WriteString("  " + theme.Muted.Render("Directory: ") + theme.Accent.Bold(true).Render(currDir) + "\n")
 			sb.WriteString("  " + theme.Muted.Render("Prefix:    ") + theme.Accent.Render(prefix) + theme.Muted.Render(" ("+sampleFile+")") + "\n\n")
@@ -741,7 +752,7 @@ func (m Model) viewFilePickerModal() string {
 		sb.WriteString("\n\n")
 
 		if m.fpPurpose == fpPurposeSaveLog {
-			sb.WriteString(theme.ModalFooter.Render("Space save · Enter open/pick · : path · + folder · p prefix · Esc cancel"))
+			sb.WriteString(theme.ModalFooter.Render("Space save · Enter pick · e format · : path · + folder · p prefix · Esc cancel"))
 		} else {
 			sb.WriteString(theme.ModalFooter.Render("Space confirm · Enter open/pick · : path · + folder · p prefix · Esc cancel"))
 		}
