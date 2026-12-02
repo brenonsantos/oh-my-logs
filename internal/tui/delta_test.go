@@ -218,13 +218,13 @@ func TestDeltaLevel_FrozenAtIngestionAcrossRegimeShift(t *testing.T) {
 		t.Errorf("expected frozen alert style for past stall row, got %q vs %q", gotStyle.Render("+40ms"), wantStyle.Render("+40ms"))
 	}
 
-	// When a filter changes the displayed rowDelta (rowDelta != stallRec.Delta),
-	// resolveDeltaStyle falls back to dynamic classification of the new filtered gap.
+	// Even when a filter changes the displayed rowDelta (rowDelta != stallRec.Delta),
+	// resolveDeltaStyle keeps the frozen LevelAlert style so hidden background traffic
+	// cannot cause filtered rows to flicker colors.
 	filteredGap := 5 * time.Second
 	gotFiltered := m.resolveDeltaStyle(stallRec, filteredGap)
-	wantFiltered := theme.DeltaStyle(m.deltaTracker.Classify(filteredGap))
-	if gotFiltered.Render("+5.0s") != wantFiltered.Render("+5.0s") {
-		t.Errorf("expected dynamic classification for filtered gap")
+	if gotFiltered.Render("+5.0s") != wantStyle.Render("+5.0s") {
+		t.Errorf("expected frozen alert style even in filtered view")
 	}
 }
 

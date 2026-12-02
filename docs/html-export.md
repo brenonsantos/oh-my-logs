@@ -42,7 +42,7 @@ oml export --html bug-report.html --profile Zephyr --title "Wi-Fi Reconnect Trac
 Every exported Log Capsule works completely offline (zero CDN or external assets):
 
 - **Search & Jump (`/`):** Highlights matches in real time with a `1 / N` counter. Use **`▲` / `▼`**, **`Enter` / `Shift+Enter`** (inside search), or **`n` / `N`** (outside search) to jump directly to matches while keeping surrounding context.
-- **Filter Mode (`Filter`):** Toggle to hide non-matching rows; combine with regex (**`.*`**), case-sensitivity (**`Aa`**), level pills (`ERR`, `WRN`, `INF`, `DBG`, `TX`), **`★ Pinned`**, and the **Module** dropdown.
+- **Filter Mode (`Filter`):** Toggle to hide non-matching rows; combine with regex (**`.*`**), case-sensitivity (**`Aa`**), multi-select level pills (`ERR`, `WRN`, `INF`, `DBG`, `TX`), **`★ Pinned`**, and the **Module** dropdown.
 - **Parsed ↔ Raw Toggle (`Raw`):** Switch cleanly between parsed columns and the unmodified raw serial lines.
 - **Excel-Style Columns:** Columns auto-fit on load (hiding empty columns automatically). Drag any header divider to resize, or **double-click** a divider to auto-fit. Toggle line wrapping with **`Wrap`**.
 - **Keyboard Navigation & Row Inspector:** Use **`↑` / `↓`** (or **`j` / `k`**) to move between rows and click (or press **`Enter`**) to inspect parsed fields, pretty-printed JSON payloads, decoded summaries, and raw bytes with one-click **`Copy Raw`**.

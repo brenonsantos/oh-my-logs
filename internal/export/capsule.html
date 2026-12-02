@@ -126,7 +126,7 @@ footer{display:flex;align-items:center;justify-content:space-between;padding:5px
 const META = {{.MetaJSON}};
 const ROWS = {{.RowsJSON}};
 const PAGE = 600;
-let levelFilter = 'all', modFilter = '', pinnedOnly = false, useRe = false, caseSens = false, filterBySearch = false, rawMode = false;
+let selectedLevels = new Set(), modFilter = '', pinnedOnly = false, useRe = false, caseSens = false, filterBySearch = false, rawMode = false;
 let filtered = ROWS, shown = 0, selIdx = -1, matches = [], matchPos = -1;
 
 const $ = id => document.getElementById(id);
@@ -148,13 +148,29 @@ for (const r of ROWS) {
   if (r.m) modCounts.set(r.m, (modCounts.get(r.m)||0)+1);
 }
 const pillDefs = [['all','ALL'],['err','ERR'],['wrn','WRN'],['inf','INF'],['dbg','DBG'],['tx','TX']];
+function syncLevelPills() {
+  document.querySelectorAll('#pills .pill[data-lvl]').forEach(x => {
+    const lvl = x.dataset.lvl;
+    x.classList.toggle('active', lvl === 'all' ? selectedLevels.size === 0 : selectedLevels.has(lvl));
+  });
+}
 for (const [k,label] of pillDefs) {
   if (k !== 'all' && !lvlCounts[k]) continue;
   const b = document.createElement('button');
   b.className = `pill ${k}${k==='all'?' active':''}`;
   b.dataset.lvl = k;
   b.textContent = `${label} (${lvlCounts[k]})`;
-  b.onclick = () => { levelFilter = k; document.querySelectorAll('#pills .pill[data-lvl]').forEach(x=>x.classList.toggle('active',x.dataset.lvl===k)); apply(); };
+  b.onclick = () => {
+    if (k === 'all') {
+      selectedLevels.clear();
+    } else if (selectedLevels.has(k)) {
+      selectedLevels.delete(k);
+    } else {
+      selectedLevels.add(k);
+    }
+    syncLevelPills();
+    apply();
+  };
   $('pills').appendChild(b);
 }
 if (pinCount > 0) {
@@ -209,7 +225,7 @@ function apply() {
   const qLow = q.toLowerCase();
   filtered = ROWS.filter(r => {
     if (pinnedOnly && !r.bm) return false;
-    if (levelFilter !== 'all' && normLvl(r.l) !== levelFilter) return false;
+    if (selectedLevels.size > 0 && !selectedLevels.has(normLvl(r.l))) return false;
     if (modFilter && r.m !== modFilter) return false;
     if (q && filterBySearch) return rowMatches(r, rx, q, qLow);
     return true;

@@ -199,6 +199,8 @@ func (m Model) handleProfilePickerKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				newRec.Timestamp = parsedTs
 			}
 			newRec.Delta = old.Delta
+			newRec.DeltaLevel = old.DeltaLevel
+			newRec.HasDeltaLevel = old.HasDeltaLevel
 			if newRec.Fields == nil {
 				newRec.Fields = make(map[string]string)
 			}
