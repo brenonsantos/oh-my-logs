@@ -374,7 +374,7 @@ func TestMCPSession_AutoReconnectOnDisconnect(t *testing.T) {
 	session.running = true
 	session.stopChan = make(chan struct{})
 
-	go session.readLoop(mockSrc, parser.NewRawParser(), session.stopChan)
+	go session.readLoop(mockSrc, parser.NewRawParser(), nil, session.stopChan)
 
 	// Verify initial status is connected
 	status := session.GetStatus()

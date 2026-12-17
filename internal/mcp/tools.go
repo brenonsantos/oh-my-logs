@@ -1385,12 +1385,7 @@ func (h *ToolHandler) handleWaitForLog(rawArgs json.RawMessage) CallToolResult {
 			if r.ID <= lastID {
 				continue
 			}
-			matched := false
-			if reg != nil {
-				matched = reg.MatchString(r.Raw)
-			} else {
-				matched = strings.Contains(strings.ToLower(r.Raw), patternLower)
-			}
+			matched := recordMatchesPattern(r, reg, patternLower)
 
 			if matched {
 				elapsed := time.Since(startTime).Seconds()
@@ -1480,9 +1475,9 @@ func (h *ToolHandler) handleWatchSession(rawArgs json.RawMessage) CallToolResult
 
 		for _, r := range newBatch {
 			captured = append(captured, r)
-			if stopPatternLower != "" && strings.Contains(strings.ToLower(r.Raw), stopPatternLower) {
+			if stopPatternLower != "" && recordMatchesPattern(r, nil, stopPatternLower) {
 				stoppedEarly = true
-				triggerLine = r.Raw
+				triggerLine = formatRecord(r)
 				break
 			}
 		}
@@ -1578,6 +1573,28 @@ func filterRecords(records []record.Record, minLevel, module string) []record.Re
 	return res
 }
 
+func recordMatchesPattern(r record.Record, reg *regexp.Regexp, patternLower string) bool {
+	if reg != nil {
+		if reg.MatchString(r.Raw) {
+			return true
+		}
+		if decoded, ok := r.DecodedMessage(); ok && reg.MatchString(decoded) {
+			return true
+		}
+		return false
+	}
+	if patternLower == "" {
+		return false
+	}
+	if strings.Contains(strings.ToLower(r.Raw), patternLower) {
+		return true
+	}
+	if decoded, ok := r.DecodedMessage(); ok && strings.Contains(strings.ToLower(decoded), patternLower) {
+		return true
+	}
+	return false
+}
+
 func formatRecord(r record.Record) string {
 	content := r.Raw
 	if content == "" {
@@ -1609,8 +1626,12 @@ func formatRecord(r record.Record) string {
 		metaParts = append(metaParts, r.Timestamp.Format("15:04:05.000"))
 	}
 
+	line := content
 	if len(metaParts) > 0 {
-		return fmt.Sprintf("[%s] %s", strings.Join(metaParts, " | "), content)
+		line = fmt.Sprintf("[%s] %s", strings.Join(metaParts, " | "), content)
 	}
-	return content
+	if decoded, ok := r.DecodedMessage(); ok {
+		line += "\n  ↳ " + decoded
+	}
+	return line
 }
