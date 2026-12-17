@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/brenoniehues/oh-my-logs/internal/config"
+	"github.com/brenoniehues/oh-my-logs/internal/decoder"
 	"github.com/brenoniehues/oh-my-logs/internal/ipc"
 	"github.com/brenoniehues/oh-my-logs/internal/parser"
 	"github.com/brenoniehues/oh-my-logs/internal/record"
@@ -30,6 +31,7 @@ type Session struct {
 	profileName string
 	profile     *parser.Profile
 	parser      parser.Parser
+	decoders    *decoder.Pipeline
 
 	stopChan chan struct{}
 	running  bool
@@ -282,13 +284,14 @@ func (s *Session) Connect(port string, baud int, profileName string) error {
 	s.parser = p
 	s.profile = prof
 	s.profileName = resolvedName
+	s.decoders = s.buildDecodersLocked(prof)
 	s.connectedAt = time.Now()
 	s.stopChan = make(chan struct{})
 	s.running = true
 	s.reconnecting = false
 	s.connDetail = ""
 
-	go s.readLoop(src, p, s.stopChan)
+	go s.readLoop(src, p, s.decoders, s.stopChan)
 
 	return nil
 }
@@ -335,6 +338,39 @@ func (s *Session) stopSourceLocked() {
 		s.source.Stop()
 		s.source = nil
 	}
+	if s.decoders != nil {
+		_ = s.decoders.Close()
+		s.decoders = nil
+	}
+}
+
+func (s *Session) buildDecodersLocked(prof *parser.Profile) *decoder.Pipeline {
+	if prof == nil || len(prof.Decoders) == 0 {
+		return nil
+	}
+	cfgs := make([]decoder.Config, len(prof.Decoders))
+	copy(cfgs, prof.Decoders)
+
+	var searchDirs []string
+	if s.appCfg != nil && s.appCfg.DecodersDir != "" {
+		_ = filepath.WalkDir(s.appCfg.DecodersDir, func(path string, d os.DirEntry, err error) error {
+			if err == nil && d.IsDir() {
+				searchDirs = append(searchDirs, path)
+			}
+			return nil
+		})
+	}
+	for i := range cfgs {
+		if len(searchDirs) > 0 {
+			cfgs[i].ExtraPaths = append(cfgs[i].ExtraPaths, searchDirs...)
+		}
+	}
+
+	pipe, err := decoder.NewPipeline(cfgs)
+	if err != nil {
+		return nil
+	}
+	return pipe
 }
 
 func (s *Session) resolveParserLocked(name string) (parser.Parser, *parser.Profile, string, error) {
@@ -364,7 +400,7 @@ func (s *Session) resolveParserLocked(name string) (parser.Parser, *parser.Profi
 	return p, prof, prof.Name, nil
 }
 
-func (s *Session) readLoop(src serial.Source, p parser.Parser, stop <-chan struct{}) {
+func (s *Session) readLoop(src serial.Source, p parser.Parser, dec *decoder.Pipeline, stop <-chan struct{}) {
 	lines := src.Lines()
 	errs := src.Errors()
 
@@ -401,6 +437,9 @@ func (s *Session) readLoop(src serial.Source, p parser.Parser, stop <-chan struc
 			if rec.Raw == "" {
 				rec.Raw = clean
 			}
+			if dec != nil {
+				rec = dec.Decode(rec)
+			}
 
 			s.buffer.Add(rec)
 
@@ -435,12 +474,13 @@ func (s *Session) handleDisconnect(faultySrc serial.Source, err error) {
 	cfg := s.serialCfg
 	stop := s.stopChan
 	p := s.parser
+	dec := s.decoders
 	s.mu.Unlock()
 
-	go s.reconnectLoop(cfg, p, stop)
+	go s.reconnectLoop(cfg, p, dec, stop)
 }
 
-func (s *Session) reconnectLoop(cfg serial.Config, p parser.Parser, stop <-chan struct{}) {
+func (s *Session) reconnectLoop(cfg serial.Config, p parser.Parser, dec *decoder.Pipeline, stop <-chan struct{}) {
 	ticker := time.NewTicker(750 * time.Millisecond)
 	defer ticker.Stop()
 
@@ -486,7 +526,7 @@ func (s *Session) reconnectLoop(cfg serial.Config, p parser.Parser, stop <-chan 
 			s.connDetail = ""
 			s.mu.Unlock()
 
-			go s.readLoop(newSrc, p, stop)
+			go s.readLoop(newSrc, p, dec, stop)
 			return
 		}
 	}
